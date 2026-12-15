@@ -7,6 +7,41 @@ export type AttendanceStatus = 'presente' | 'falta' | 'justificada'
 export type EventType = 'matricula' | 'graduacao' | 'exame' | 'evento' | 'ocorrencia' | 'observacao' | 'financeiro'
 export type PersonStatus = 'ativo' | 'inativo'
 
+/* ---------------- Usuários do sistema (acesso ao painel) ---------------- */
+
+export type UserProfile = 'administrador' | 'professor' | 'financeiro' | 'usuario'
+
+export type PermissionKey =
+  | 'dashboard'
+  | 'alunos'
+  | 'carteirinha'
+  | 'frequencia'
+  | 'turmas'
+  | 'professores'
+  | 'responsaveis'
+  | 'financeiro'
+  | 'configuracoes'
+  | 'usuarios'
+
+export interface AppUser {
+  id: ID
+  name: string
+  email: string
+  phone: string
+  profile: UserProfile
+  status: PersonStatus
+  /** Permissões efetivas atribuídas (o perfil Administrador sempre tem todas). */
+  permissions: PermissionKey[]
+  /** ID do usuário no Supabase Auth (quando vinculado; vazio no modo local/demo). */
+  authId?: string
+  /** Vínculo opcional com um professor cadastrado (id de Teacher). */
+  teacherId?: string
+  /** Hash da senha — usado APENAS no modo local/demonstração. Nunca no Supabase. */
+  passwordHash?: string
+  createdAt: string
+  lastAccessAt: string
+}
+
 export interface Academy {
   name: string
   group: string
@@ -147,6 +182,7 @@ export interface DB {
   expenses: Expense[]
   attendance: Attendance[]
   events: StudentEvent[]
+  users: AppUser[]
   updatedAt: string
 }
 
@@ -160,6 +196,7 @@ export type CollectionKey =
   | 'expenses'
   | 'attendance'
   | 'events'
+  | 'users'
 
 export const BELTS = [
   'Iniciante',

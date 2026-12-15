@@ -1,4 +1,5 @@
 import type {
+  AppUser,
   Attendance,
   DB,
   Expense,
@@ -588,6 +589,68 @@ export function buildSeed(): DB {
     description: 'Muito participativa. Responsável demonstrou interesse em efetivar a matrícula.',
   })
 
+  // ---- Usuários do sistema (demonstração local; senhas = SHA-256) ----
+  // admin@axe.com/capoeira123 · mestre@raizesdoaxe.com.br/professor123
+  // financeiro@axe.com/financeiro123 · recepcao@axe.com/aluno123
+  const users: AppUser[] = [
+    {
+      id: 'u-demo-admin',
+      name: 'Administrador do Sistema',
+      email: 'admin@axe.com',
+      phone: '(11) 98888-7766',
+      profile: 'administrador',
+      status: 'ativo',
+      permissions: ['dashboard', 'alunos', 'carteirinha', 'frequencia', 'turmas', 'professores', 'responsaveis', 'financeiro', 'configuracoes', 'usuarios'],
+      authId: '',
+      teacherId: '',
+      passwordHash: '5af34824c7b69c4e7c2b92ca5635fcf2dbf060c6f30099c8fbf2a46d9ea9071b',
+      createdAt: '2024-01-05T09:00:00.000Z',
+      lastAccessAt: new Date().toISOString(),
+    },
+    {
+      id: 'u-demo-prof',
+      name: 'Carlos Eduardo da Silva',
+      email: 'mestre@raizesdoaxe.com.br',
+      phone: '(11) 98888-7766',
+      profile: 'professor',
+      status: 'ativo',
+      permissions: ['dashboard', 'alunos', 'carteirinha', 'frequencia', 'turmas', 'professores'],
+      authId: '',
+      teacherId: 't1',
+      passwordHash: 'bc1f12dae4eded5bc6a976a10aff2b93f36b5b26dcdd22da485b2fecd4b3b119',
+      createdAt: '2024-01-06T09:00:00.000Z',
+      lastAccessAt: addDays(todayISO(), -1) + 'T18:42:00.000Z',
+    },
+    {
+      id: 'u-demo-fin',
+      name: 'Responsável Financeiro',
+      email: 'financeiro@axe.com',
+      phone: '(11) 97777-1122',
+      profile: 'financeiro',
+      status: 'ativo',
+      permissions: ['dashboard', 'alunos', 'financeiro'],
+      authId: '',
+      teacherId: '',
+      passwordHash: '18aaf426c24faf79a69d66ab71e66d2a8e6e4d593af11863ab6f41ca04833848',
+      createdAt: '2024-02-01T09:00:00.000Z',
+      lastAccessAt: addDays(todayISO(), -3) + 'T08:15:00.000Z',
+    },
+    {
+      id: 'u-demo-rec',
+      name: 'Recepção da Academia',
+      email: 'recepcao@axe.com',
+      phone: '(11) 96666-3344',
+      profile: 'usuario',
+      status: 'ativo',
+      permissions: ['dashboard', 'alunos', 'carteirinha'],
+      authId: '',
+      teacherId: '',
+      passwordHash: 'fd5675ae2e933b4070e682938203dcbb978966909cf03f3d9c4f271ad1b3107b',
+      createdAt: '2024-03-10T09:00:00.000Z',
+      lastAccessAt: addDays(todayISO(), -6) + 'T14:20:00.000Z',
+    },
+  ]
+
   return {
     academy,
     plans,
@@ -599,6 +662,7 @@ export function buildSeed(): DB {
     expenses,
     attendance,
     events,
+    users,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -627,5 +691,6 @@ export const emptyDB = (): DB => ({
   expenses: [],
   attendance: [],
   events: [],
+  users: [],
   updatedAt: new Date().toISOString(),
 })

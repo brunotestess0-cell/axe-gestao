@@ -136,6 +136,25 @@ create table if not exists events (
   description text not null default ''
 );
 
+-- Usuários do sistema (perfis/permissões de acesso ao painel).
+-- As credenciais de login ficam no Supabase Auth; esta tabela guarda
+-- perfil, módulos liberados, status, vínculo e último acesso.
+-- Migração incremental equivalente: supabase/users-module.sql
+create table if not exists app_users (
+  id text primary key,
+  name text not null,
+  email text not null,
+  phone text not null default '',
+  profile text not null default 'usuario',
+  status text not null default 'ativo',
+  permissions jsonb not null default '[]'::jsonb,
+  auth_id text not null default '',
+  teacher_id text not null default '',
+  password_hash text not null default '',
+  created_at text not null default '',
+  last_access_at text not null default ''
+);
+
 -- Índices para consultas frequentes
 create index if not exists idx_students_name on students (lower(name));
 create index if not exists idx_payments_reference on payments (reference);
@@ -181,7 +200,7 @@ grant select on card_verification to anon, authenticated;
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on
   academy, plans, guardians, students, teachers, classes,
-  payments, expenses, attendance, events
+  payments, expenses, attendance, events, app_users
   to authenticated;
 
 alter table academy enable row level security;
@@ -194,12 +213,13 @@ alter table payments enable row level security;
 alter table expenses enable row level security;
 alter table attendance enable row level security;
 alter table events enable row level security;
+alter table app_users enable row level security;
 
 do $$
 declare
   t text;
 begin
-  foreach t in array array['academy','plans','guardians','students','teachers','classes','payments','expenses','attendance','events']
+  foreach t in array array['academy','plans','guardians','students','teachers','classes','payments','expenses','attendance','events','app_users']
   loop
     execute format('drop policy if exists "demo_all_%s" on %I;', t, t);
     execute format('drop policy if exists "auth_all_%s" on %I;', t, t);

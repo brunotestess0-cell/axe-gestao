@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { Academy, CollectionKey, DB } from './types'
 import { buildSeed } from './seed'
-import { loadDB, saveDB, storageMode, type StorageMode } from './storage'
+import { isAppUsersTableMissing, loadDB, saveDB, storageMode, touchLastAccess, type StorageMode } from './storage'
+import { ALL_PERMISSIONS } from './permissions'
 import { useAuth } from './auth'
 
 interface StoreValue {
@@ -69,10 +70,50 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     loadDB()
       .then(({ db: loaded, seeded }) => {
         if (!active) return
-        setDb(loaded)
+        // Normaliza bancos antigos (locais anteriores ao módulo de usuários).
+        let prepared: DB = { ...loaded, users: Array.isArray(loaded.users) ? loaded.users : [] }
+        if (storageMode === 'local' && !Array.isArray(loaded.users)) {
+          prepared = { ...prepared, users: buildSeed().users }
+        }
+
+        if (user) {
+          const nowIso = new Date().toISOString()
+          if (storageMode === 'local') {
+            const idx = prepared.users.findIndex((u) => u.email.trim().toLowerCase() === user.email.trim().toLowerCase())
+            if (idx >= 0 && prepared.users[idx].lastAccessAt !== nowIso) {
+              const users = prepared.users.map((u, i) => (i === idx ? { ...u, lastAccessAt: nowIso } : u))
+              prepared = { ...prepared, users }
+              if (!seeded) void persist(prepared)
+            }
+          } else {
+            void touchLastAccess(user.email)
+            // Bootstrap: tabela de usuários vazia -> o usuário logado vira o
+            // primeiro Administrador (evita ficar sem acesso após a migração).
+            if (prepared.users.length === 0 && !isAppUsersTableMissing()) {
+              const profile = {
+                id: user.id,
+                name: user.name || user.email.split('@')[0] || 'Administrador',
+                email: user.email,
+                phone: '',
+                profile: 'administrador' as const,
+                status: 'ativo' as const,
+                permissions: [...ALL_PERMISSIONS],
+                authId: user.id,
+                teacherId: '',
+                passwordHash: '',
+                createdAt: nowIso,
+                lastAccessAt: nowIso,
+              }
+              prepared = { ...prepared, users: [profile] }
+              void persist(prepared)
+            }
+          }
+        }
+
+        setDb(prepared)
         setReady(true)
         setSyncedKey(dataKey)
-        if (seeded) void persist(loaded)
+        if (seeded) void persist(prepared)
       })
       .catch((e: unknown) => {
         if (!active) return

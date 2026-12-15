@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { AUTH_KEY, isSupabaseConfigured, supabase } from './storage'
+import { AUTH_KEY, fetchAppUserStatus, isSupabaseConfigured, loadLocal, supabase } from './storage'
+import { verifyPassword } from './password'
 
 export const AUTH_MODE = isSupabaseConfigured ? 'supabase' : 'local'
 export const DEMO_EMAIL = 'admin@axe.com'
@@ -58,9 +59,14 @@ const translateError = (message: string) => {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const mode: AuthMode = AUTH_MODE
-  const [user, setUser] = useState<AuthUser | null>(() =>
-    mode === 'local' && localStorage.getItem(AUTH_KEY) === '1' ? { id: 'local-admin', email: DEMO_EMAIL, name: 'Administrador' } : null,
-  )
+  const [user, setUser] = useState<AuthUser | null>(() => {
+    if (mode !== 'local' || localStorage.getItem(AUTH_KEY) !== '1') return null
+    const savedEmail = localStorage.getItem('capoeira_auth_email') || DEMO_EMAIL
+    const localDb = loadLocal()
+    const profile = localDb?.users?.find((u) => u.email.trim().toLowerCase() === savedEmail.trim().toLowerCase())
+    if (profile && profile.status === 'ativo') return { id: profile.id, email: profile.email, name: profile.name }
+    return { id: 'local-admin', email: DEMO_EMAIL, name: 'Administrador' }
+  })
   const [ready, setReady] = useState(mode === 'local')
   const [recovery, setRecovery] = useState(
     () => mode === 'supabase' && (window.location.hash.includes('type=recovery') || window.location.search.includes('type=recovery')),
@@ -98,8 +104,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signIn = useCallback(
     async (email: string, password: string): Promise<AuthResult> => {
       if (mode === 'local') {
-        if (email.trim().toLowerCase() === DEMO_EMAIL && password === DEMO_PASSWORD) {
+        const emailNorm = email.trim().toLowerCase()
+        const localDb = loadLocal()
+        const profile = localDb?.users?.find((u) => u.email.trim().toLowerCase() === emailNorm)
+        if (profile) {
+          if (profile.status !== 'ativo') {
+            return { error: 'Este usuário está desativado. Contate o administrador do sistema.' }
+          }
+          if (await verifyPassword(password, profile.passwordHash)) {
+            localStorage.setItem(AUTH_KEY, '1')
+            localStorage.setItem('capoeira_auth_email', profile.email)
+            setUser({ id: profile.id, email: profile.email, name: profile.name })
+            return {}
+          }
+          return { error: 'E-mail ou senha inválidos.' }
+        }
+        if (emailNorm === DEMO_EMAIL && password === DEMO_PASSWORD) {
           localStorage.setItem(AUTH_KEY, '1')
+          localStorage.setItem('capoeira_auth_email', DEMO_EMAIL)
           setUser({ id: 'local-admin', email: DEMO_EMAIL, name: 'Administrador' })
           return {}
         }
@@ -108,6 +130,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const { data, error } = await supabase().auth.signInWithPassword({ email: email.trim(), password })
         if (error) return { error: translateError(error.message) }
+        const status = await fetchAppUserStatus(data.user?.email ?? email)
+        if (status === 'inativo') {
+          await supabase().auth.signOut()
+          setUser(null)
+          return { error: 'Este usuário está desativado. Contate o administrador do sistema.' }
+        }
         setUser(toUser(data.session))
         return {}
       } catch (e) {
@@ -148,6 +176,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     if (mode === 'local') {
       localStorage.removeItem(AUTH_KEY)
+      localStorage.removeItem('capoeira_auth_email')
       setUser(null)
       return
     }

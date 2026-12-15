@@ -18,34 +18,39 @@ import {
   Check,
   Loader2,
   Music4,
+  ShieldCheck,
 } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { useAuth } from '../lib/auth'
+import { isAppUsersTableMissing } from '../lib/storage'
+import { PROFILE_LABEL, resolveCurrentAccess } from '../lib/permissions'
+import type { PermissionKey } from '../lib/types'
 import { cn } from './ui'
 
-const NAV = [
+const NAV: { group: string; items: { to: string; label: string; icon: typeof Users; end?: boolean; permission: PermissionKey }[] }[] = [
   {
     group: 'Gestão',
     items: [
-      { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-      { to: '/alunos', label: 'Alunos', icon: Users },
-      { to: '/carteirinha', label: 'Carteirinha', icon: CreditCard },
-      { to: '/frequencia', label: 'Frequência', icon: CalendarClock },
+      { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, permission: 'dashboard' },
+      { to: '/alunos', label: 'Alunos', icon: Users, permission: 'alunos' },
+      { to: '/carteirinha', label: 'Carteirinha', icon: CreditCard, permission: 'carteirinha' },
+      { to: '/frequencia', label: 'Frequência', icon: CalendarClock, permission: 'frequencia' },
     ],
   },
   {
     group: 'Academia',
     items: [
-      { to: '/turmas', label: 'Turmas e horários', icon: GraduationCap },
-      { to: '/professores', label: 'Professores', icon: UserRound },
-      { to: '/responsaveis', label: 'Responsáveis', icon: HeartHandshake },
+      { to: '/turmas', label: 'Turmas e horários', icon: GraduationCap, permission: 'turmas' },
+      { to: '/professores', label: 'Professores', icon: UserRound, permission: 'professores' },
+      { to: '/responsaveis', label: 'Responsáveis', icon: HeartHandshake, permission: 'responsaveis' },
     ],
   },
   {
     group: 'Administração',
     items: [
-      { to: '/financeiro', label: 'Financeiro', icon: Wallet },
-      { to: '/configuracoes', label: 'Configurações', icon: Settings },
+      { to: '/financeiro', label: 'Financeiro', icon: Wallet, permission: 'financeiro' },
+      { to: '/usuarios', label: 'Usuários do sistema', icon: ShieldCheck, permission: 'usuarios' },
+      { to: '/configuracoes', label: 'Configurações', icon: Settings, permission: 'configuracoes' },
     ],
   },
 ]
@@ -59,14 +64,22 @@ const TITLES: Record<string, string> = {
   '/professores': 'Professores',
   '/responsaveis': 'Responsáveis',
   '/financeiro': 'Financeiro',
+  '/usuarios': 'Usuários do sistema',
   '/configuracoes': 'Configurações',
 }
 
 export function Layout() {
   const { db, saving, mode, error } = useStore()
-  const { user, signOut } = useAuth()
+  const { user, mode: authMode, signOut } = useAuth()
   const [open, setOpen] = useState(false)
   const location = useLocation()
+
+  const access = resolveCurrentAccess(db, user, { mode: authMode, usersTableMissing: isAppUsersTableMissing() })
+  const profileLabel = access.profile ? PROFILE_LABEL[access.profile.profile] : access.legacyAdmin ? 'Administrador' : ''
+  const visibleNav = NAV.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => access.permissions.includes(item.permission)),
+  })).filter((section) => section.items.length > 0)
 
   useEffect(() => {
     setOpen(false)
@@ -99,7 +112,7 @@ export function Layout() {
         </div>
 
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
-          {NAV.map((section) => (
+          {visibleNav.map((section) => (
             <div key={section.group}>
               <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-brand-400/80">{section.group}</p>
               <div className="space-y-0.5">
@@ -179,7 +192,10 @@ export function Layout() {
             <div className="flex items-center gap-2">
               <div className="hidden text-right sm:block">
                 <p className="text-xs font-semibold leading-tight text-ink">{user?.name || db.academy.responsible || 'Administrador'}</p>
-                <p className="text-[10px] text-stone-500">{user?.email || 'Administrador'}</p>
+                <p className="text-[10px] text-stone-500">
+                  {user?.email || 'Administrador'}
+                  {profileLabel ? ` · ${profileLabel}` : ''}
+                </p>
               </div>
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-800 text-xs font-bold text-gold-300">
                 {(user?.name || db.academy.responsible || 'AD').slice(0, 2).toUpperCase()}

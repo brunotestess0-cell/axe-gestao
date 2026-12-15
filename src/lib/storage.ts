@@ -9,6 +9,25 @@ const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.
 const SUPABASE_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim()
 
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_KEY)
+export { SUPABASE_URL, SUPABASE_KEY }
+
+/**
+ * Cliente Supabase isolado (sem persistir sessão): usado ao criar a conta de
+ * um novo usuário do sistema, para NÃO substituir a sessão do administrador logado.
+ */
+export function createIsolatedSupabaseClient(): SupabaseClient {
+  if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('Supabase não configurado.')
+  return createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  })
+}
+
+/** true enquanto a tabela `app_users` ainda não foi criada (migração pendente). */
+let appUsersMissing = false
+export const isAppUsersTableMissing = () => appUsersMissing
+export const setAppUsersTableMissing = (missing: boolean) => {
+  appUsersMissing = missing
+}
 
 // Cadastro público desativado por padrão: em produção, crie os usuários da
 // equipe no painel do Supabase (Authentication → Users). Para permitir que
@@ -56,6 +75,7 @@ const TABLES: Record<CollectionKey, string> = {
   expenses: 'expenses',
   attendance: 'attendance',
   events: 'events',
+  users: 'app_users',
 }
 
 const COLLECTIONS = Object.keys(TABLES) as CollectionKey[]
@@ -115,21 +135,37 @@ export function saveLocal(db: DB) {
 export async function loadSupabase(): Promise<DB | null> {
   const sb = supabase()
   const db = { academy: null as Academy | null } as Partial<DB> & { academy: Academy | null }
+  const coreCollections = COLLECTIONS.filter((k) => k !== 'users')
 
   const [academyRes, ...results] = await Promise.all([
     sb.from('academy').select('*').eq('id', 'main').maybeSingle(),
-    ...COLLECTIONS.map((key) => fetchAllRows(TABLES[key])),
+    ...coreCollections.map((key) => fetchAllRows(TABLES[key])),
   ])
 
   if (academyRes.error && academyRes.error.code !== 'PGRST116') throw academyRes.error
   if (academyRes.data) db.academy = rowToObject<Academy>(academyRes.data)
 
   results.forEach((rows, i) => {
-    const key = COLLECTIONS[i]
+    const key = coreCollections[i]
     ;(db as unknown as Record<string, unknown>)[key] = rows.map((r) => rowToObject(r))
   })
 
-  const hasAny = COLLECTIONS.some((k) => ((db as unknown as Record<string, unknown>)[k] as unknown[])?.length > 0)
+  // Usuários do sistema: carga tolerante. Se a migração
+  // (supabase/users-module.sql) ainda não foi executada, seguimos sem a
+  // lista em vez de derrubar o carregamento inteiro do sistema.
+  let users: DB['users'] = []
+  try {
+    const userRows = await fetchAllRows(TABLES.users)
+    appUsersMissing = false
+    users = userRows.map((r) => rowToObject(r))
+  } catch {
+    appUsersMissing = true
+    users = []
+  }
+  db.users = users
+
+  const hasAny =
+    COLLECTIONS.some((k) => ((db as unknown as Record<string, unknown>)[k] as unknown[])?.length > 0)
   if (!db.academy && !hasAny) return null
 
   return {
@@ -143,6 +179,7 @@ export async function loadSupabase(): Promise<DB | null> {
     expenses: (db.expenses ?? []) as DB['expenses'],
     attendance: (db.attendance ?? []) as DB['attendance'],
     events: (db.events ?? []) as DB['events'],
+    users: (db.users ?? []) as DB['users'],
     updatedAt: new Date().toISOString(),
   }
 }
@@ -263,6 +300,37 @@ export async function loadVerification(
   return {
     student: studentRes.data ? rowToObject<VerificationInfo>(studentRes.data) : null,
     academy: academyRes.data ? rowToObject<PublicAcademy>(academyRes.data) : null,
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Usuários do sistema (tabela app_users)                              */
+/* ------------------------------------------------------------------ */
+
+/** Status do perfil pelo e-mail (null se não houver perfil ou tabela ausente). */
+export async function fetchAppUserStatus(email: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase()
+      .from('app_users')
+      .select('status')
+      .ilike('email', email.trim())
+      .maybeSingle()
+    if (error || !data) return null
+    return String(data.status ?? '')
+  } catch {
+    return null
+  }
+}
+
+/** Registra o último acesso do usuário logado (best-effort, sem derrubar o app). */
+export async function touchLastAccess(email: string): Promise<void> {
+  try {
+    await supabase()
+      .from('app_users')
+      .update({ last_access_at: new Date().toISOString() })
+      .ilike('email', email.trim())
+  } catch {
+    // silencioso: último acesso é informativo
   }
 }
 
