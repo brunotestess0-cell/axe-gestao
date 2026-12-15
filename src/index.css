@@ -39,18 +39,12 @@
     repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 0 2px, transparent 2px 18px);
 }
 
-/* Área de impressão (carteirinha / relatórios) */
+/* Margem da página para impressão (carteirinha / relatórios) */
 @media print {
   @page {
     margin: 10mm;
   }
   body {
     background: white !important;
-  }
-  .no-print {
-    display: none !important;
-  }
-  .print-only {
-    display: block !important;
   }
 }

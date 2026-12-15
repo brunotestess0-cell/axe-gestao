@@ -11,6 +11,7 @@ import Students from './pages/Students'
 import StudentForm from './pages/StudentForm'
 import StudentDetail from './pages/StudentDetail'
 import CardPage from './pages/CardPage'
+import CardPrintPage from './pages/CardPrintPage'
 import Teachers from './pages/Teachers'
 import Classes from './pages/Classes'
 import Guardians from './pages/Guardians'
@@ -49,6 +50,7 @@ export default function App() {
         <Route path="*" element={<Loading />} />
       ) : (
         <>
+          <Route path="/carteirinha/imprimir" element={<CardPrintPage />} />
           <Route element={<Layout />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/alunos" element={<Students />} />
