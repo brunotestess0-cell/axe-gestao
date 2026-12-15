@@ -76,7 +76,7 @@ export default function CardPage() {
         />
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
-          <Card>
+          <Card className="no-print">
             <CardHeader title="Selecionar aluno" subtitle="Escolha quem receberá a carteirinha" />
             <div className="space-y-3 p-4">
               <div className="relative">
@@ -114,8 +114,8 @@ export default function CardPage() {
             </div>
           </Card>
 
-          <div>
-            <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="print-only">
+            <div className="no-print mb-3 flex flex-wrap items-center gap-2">
               <Badge tone="gold">
                 <Sparkles className="h-3 w-3" /> Pré-visualização
               </Badge>

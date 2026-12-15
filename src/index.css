@@ -47,21 +47,10 @@
   body {
     background: white !important;
   }
-  body * {
-    visibility: hidden;
-  }
-  #print-area,
-  #print-area * {
-    visibility: visible;
-  }
-  #print-area {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 100%;
-    padding: 0;
-    margin: 0;
-  }
   .no-print {
     display: none !important;
+  }
+  .print-only {
+    display: block !important;
   }
 }
