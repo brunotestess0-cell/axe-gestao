@@ -23,6 +23,14 @@ export const PERMISSION_DEFS: PermissionDef[] = [
 
 export const ALL_PERMISSIONS: PermissionKey[] = PERMISSION_DEFS.map((d) => d.key)
 
+/** E-mail do usuário MASTER protegido (não pode ser alterado por nenhum usuário). */
+export const MASTER_EMAIL = 'brunotestess0@gmail.com'
+
+export const isMasterEmail = (email: string | undefined | null) =>
+  !!email && email.trim().toLowerCase() === MASTER_EMAIL
+
+export const isMasterUser = (user: { email?: string } | undefined | null) => isMasterEmail(user?.email)
+
 export const PROFILE_LABEL: Record<UserProfile, string> = {
   administrador: 'Administrador',
   professor: 'Professor',
@@ -70,10 +78,10 @@ export function findCurrentAppUser(users: AppUser[] | undefined, authUser: AuthL
   return users.find((u) => u.email.trim().toLowerCase() === email)
 }
 
-/** Permissões efetivas de um perfil (Administrador sempre tem todas). */
+/** Permissões efetivas de um perfil (Administrador — e o MASTER — sempre têm todas). */
 export function permissionsOf(user: AppUser | undefined | null): PermissionKey[] {
   if (!user) return []
-  if (user.profile === 'administrador') return [...ALL_PERMISSIONS]
+  if (user.profile === 'administrador' || isMasterUser(user)) return [...ALL_PERMISSIONS]
   const stored = (user.permissions ?? []).filter((p) => ALL_PERMISSIONS.includes(p))
   return stored.length > 0 ? stored : [...PROFILE_DEFAULT_PERMISSIONS[user.profile]]
 }
@@ -109,6 +117,10 @@ export function resolveCurrentAccess(
   if (!authUser) return { permissions: [], legacyAdmin: false, blockedReason: 'no-profile' }
 
   if (profile) {
+    // O MASTER enxerga sempre como Administrador ativo, independentemente de qualquer alteração indevida.
+    if (isMasterEmail(authUser.email)) {
+      return { profile: { ...profile, profile: 'administrador', status: 'ativo' }, permissions: [...ALL_PERMISSIONS], legacyAdmin: false }
+    }
     if (profile.status !== 'ativo') return { profile, permissions: [], legacyAdmin: false, blockedReason: 'inactive' }
     const permissions = permissionsOf(profile)
     if (permissions.length === 0) return { profile, permissions, legacyAdmin: false, blockedReason: 'no-permissions' }
@@ -145,6 +157,9 @@ export function getUserLinks(
   const linkedClasses = target.teacherId ? db.classes.filter((c) => c.teacherId === target.teacherId).length : 0
 
   const blockers: string[] = []
+  if (isMasterUser(target)) {
+    blockers.push('Este é o usuário MASTER protegido. Ele não pode ser alterado nem excluído por nenhum usuário.')
+  }
   const isSelf =
     (opts.currentAuthId && target.authId && target.authId === opts.currentAuthId) ||
     (opts.currentEmail && target.email.trim().toLowerCase() === opts.currentEmail.trim().toLowerCase()) ||

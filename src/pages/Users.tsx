@@ -4,6 +4,7 @@ import {
   Ban,
   CheckCircle2,
   KeyRound,
+  Lock,
   Mail,
   Pencil,
   Phone,
@@ -28,6 +29,7 @@ import {
   PROFILE_LABEL,
   findCurrentAppUser,
   getUserLinks,
+  isMasterUser,
   permissionsOf,
 } from '../lib/permissions'
 import type { AppUser, PersonStatus, PermissionKey, UserProfile } from '../lib/types'
@@ -110,6 +112,7 @@ export default function Users() {
   }
 
   const openEdit = (u: AppUser) => {
+    if (isMasterUser(u)) return toast('O usuário MASTER é protegido e não pode ser alterado por nenhum usuário.', 'error')
     setEditing(u)
     setForm({
       name: u.name,
@@ -140,6 +143,7 @@ export default function Users() {
   }
 
   const save = async () => {
+    if (editing && isMasterUser(editing)) return toast('O usuário MASTER é protegido e não pode ser alterado por nenhum usuário.', 'error')
     const name = form.name.trim()
     const email = form.email.trim().toLowerCase()
     if (name.length < 3) return toast('Informe o nome completo do usuário.', 'error')
@@ -251,6 +255,7 @@ export default function Users() {
   }
 
   const toggleStatus = (u: AppUser) => {
+    if (isMasterUser(u)) return toast('O usuário MASTER é protegido e não pode ser desativado.', 'error')
     const next: PersonStatus = u.status === 'ativo' ? 'inativo' : 'ativo'
     if (next === 'inativo' && isCurrent(u)) return toast('Você não pode desativar o seu próprio usuário.', 'error')
     if (next === 'inativo' && u.profile === 'administrador' && activeAdmins.length <= 1) {
@@ -261,8 +266,16 @@ export default function Users() {
     toast(next === 'ativo' ? 'Usuário ativado.' : 'Usuário desativado.', 'info')
   }
 
+  const openReset = (u: AppUser) => {
+    if (isMasterUser(u)) return toast('A senha do usuário MASTER é protegida e não pode ser redefinida por aqui.', 'error')
+    setResetTarget(u)
+    setNewPassword('')
+    setConfirmPassword('')
+  }
+
   const submitReset = async () => {
     if (!resetTarget) return
+    if (isMasterUser(resetTarget)) return toast('A senha do usuário MASTER é protegida.', 'error')
     if (isSupabase) {
       setBusy(true)
       const res = await resetPassword(resetTarget.email)
@@ -387,6 +400,11 @@ export default function Users() {
                           <p className="flex items-center gap-1.5 font-medium text-ink">
                             <span className="truncate">{u.name}</span>
                             {isCurrent(u) && <Badge tone="blue">você</Badge>}
+                            {isMasterUser(u) && (
+                              <Badge tone="gold">
+                                <Lock className="h-3 w-3" /> MASTER
+                              </Badge>
+                            )}
                           </p>
                           <p className="truncate text-xs text-stone-500">{u.email}</p>
                           {linkedTeacher && <p className="truncate text-[11px] text-brand-700">Prof. {linkedTeacher.nickname || linkedTeacher.name}</p>}
@@ -409,10 +427,10 @@ export default function Users() {
                     <Td className="whitespace-nowrap text-xs">{u.lastAccessAt ? fmtDateTime(u.lastAccessAt) : 'Nunca acessou'}</Td>
                     <Td>
                       <div className="flex items-center justify-end gap-1">
-                        <Button variant="ghost" size="icon" title="Editar usuário" onClick={() => openEdit(u)}>
+                        <Button variant="ghost" size="icon" title={isMasterUser(u) ? 'Usuário MASTER protegido' : 'Editar usuário'} onClick={() => openEdit(u)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" title="Redefinir senha" onClick={() => { setResetTarget(u); setNewPassword(''); setConfirmPassword('') }}>
+                        <Button variant="ghost" size="icon" title={isMasterUser(u) ? 'Usuário MASTER protegido' : 'Redefinir senha'} onClick={() => openReset(u)}>
                           <KeyRound className="h-4 w-4" />
                         </Button>
                         <Button

@@ -228,6 +228,42 @@ begin
 end $$;
 
 -- =====================================================================
+--  PROTEÇÃO DO USUÁRIO MASTER (brunotestess0@gmail.com):
+--  nenhuma alteração/exclusão por nenhum usuário (exceto last_access_at).
+-- =====================================================================
+
+create or replace function public.protect_master_app_user()
+returns trigger
+language plpgsql
+as $$
+begin
+  if old.email is not null and lower(old.email) = 'brunotestess0@gmail.com' then
+    if tg_op = 'UPDATE'
+       and new.id is not distinct from old.id
+       and new.name is not distinct from old.name
+       and new.email is not distinct from old.email
+       and new.phone is not distinct from old.phone
+       and new.profile is not distinct from old.profile
+       and new.status is not distinct from old.status
+       and new.permissions is not distinct from old.permissions
+       and new.auth_id is not distinct from old.auth_id
+       and new.teacher_id is not distinct from old.teacher_id
+       and new.password_hash is not distinct from old.password_hash
+       and new.created_at is not distinct from old.created_at then
+      return new;
+    end if;
+    raise exception 'Usuário MASTER protegido: não pode ser alterado ou excluído.';
+  end if;
+  return coalesce(new, old);
+end;
+$$;
+
+drop trigger if exists trg_protect_master_app_user on app_users;
+create trigger trg_protect_master_app_user
+before update or delete on app_users
+for each row execute function public.protect_master_app_user();
+
+-- =====================================================================
 --  Finalizado.
 --  • Crie o primeiro administrador em Authentication → Users → Add user
 --    (marque "Auto Confirm User") ou use a tela "Criar conta" do app.
