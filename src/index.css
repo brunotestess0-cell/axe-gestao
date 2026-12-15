@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-cream font-sans text-ink;
+  }
+  ::selection {
+    @apply bg-gold-200 text-brand-950;
+  }
+}
+
+/* Scrollbar discreta */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #d6d3d1 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #d6d3d1;
+  border-radius: 999px;
+}
+
+/* Padrão decorativo inspirado em tecidos africanos */
+.pattern-axe {
+  background-color: #081f17;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(231, 179, 44, 0.18) 0, transparent 35%),
+    radial-gradient(circle at 80% 70%, rgba(54, 130, 93, 0.35) 0, transparent 40%),
+    repeating-linear-gradient(45deg, rgba(231, 179, 44, 0.06) 0 2px, transparent 2px 18px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 0 2px, transparent 2px 18px);
+}
+
+/* Área de impressão (carteirinha / relatórios) */
+@media print {
+  @page {
+    margin: 10mm;
+  }
+  body {
+    background: white !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #print-area,
+  #print-area * {
+    visibility: visible;
+  }
+  #print-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
