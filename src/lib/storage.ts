@@ -29,6 +29,13 @@ export const setAppUsersTableMissing = (missing: boolean) => {
   appUsersMissing = missing
 }
 
+/** true enquanto as tabelas de Contribuições ainda não foram criadas (migração pendente). */
+let contributionsMissing = false
+export const isContributionsTablesMissing = () => contributionsMissing
+export const setContributionsTablesMissing = (missing: boolean) => {
+  contributionsMissing = missing
+}
+
 // Cadastro público desativado por padrão: em produção, crie os usuários da
 // equipe no painel do Supabase (Authentication → Users). Para permitir que
 // qualquer pessoa crie conta, defina VITE_ALLOW_SIGNUP=true no .env.
@@ -76,6 +83,8 @@ const TABLES: Record<CollectionKey, string> = {
   attendance: 'attendance',
   events: 'events',
   users: 'app_users',
+  contributionCampaigns: 'contribution_campaigns',
+  donations: 'donations',
 }
 
 const COLLECTIONS = Object.keys(TABLES) as CollectionKey[]
@@ -135,7 +144,9 @@ export function saveLocal(db: DB) {
 export async function loadSupabase(): Promise<DB | null> {
   const sb = supabase()
   const db = { academy: null as Academy | null } as Partial<DB> & { academy: Academy | null }
-  const coreCollections = COLLECTIONS.filter((k) => k !== 'users')
+  const coreCollections = COLLECTIONS.filter(
+    (k) => k !== 'users' && k !== 'contributionCampaigns' && k !== 'donations',
+  )
 
   const [academyRes, ...results] = await Promise.all([
     sb.from('academy').select('*').eq('id', 'main').maybeSingle(),
@@ -164,6 +175,28 @@ export async function loadSupabase(): Promise<DB | null> {
   }
   db.users = users
 
+  // Contribuições: mesma tolerância — se a migração
+  // (supabase/contribuicoes-module.sql) ainda não foi executada, seguimos
+  // sem campanhas/doações em vez de derrubar o carregamento inteiro.
+  let contributionCampaigns: DB['contributionCampaigns'] = []
+  let donations: DB['donations'] = []
+  let contribMissing = false
+  try {
+    const rows = await fetchAllRows(TABLES.contributionCampaigns)
+    contributionCampaigns = rows.map((r) => rowToObject(r))
+  } catch {
+    contribMissing = true
+  }
+  try {
+    const rows = await fetchAllRows(TABLES.donations)
+    donations = rows.map((r) => rowToObject(r))
+  } catch {
+    contribMissing = true
+  }
+  contributionsMissing = contribMissing
+  db.contributionCampaigns = contributionCampaigns
+  db.donations = donations
+
   const hasAny =
     COLLECTIONS.some((k) => ((db as unknown as Record<string, unknown>)[k] as unknown[])?.length > 0)
   if (!db.academy && !hasAny) return null
@@ -180,6 +213,8 @@ export async function loadSupabase(): Promise<DB | null> {
     attendance: (db.attendance ?? []) as DB['attendance'],
     events: (db.events ?? []) as DB['events'],
     users: (db.users ?? []) as DB['users'],
+    contributionCampaigns: (db.contributionCampaigns ?? []) as DB['contributionCampaigns'],
+    donations: (db.donations ?? []) as DB['donations'],
     updatedAt: new Date().toISOString(),
   }
 }

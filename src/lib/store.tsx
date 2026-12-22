@@ -71,7 +71,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       .then(({ db: loaded, seeded }) => {
         if (!active) return
         // Normaliza bancos antigos (locais anteriores ao módulo de usuários).
-        let prepared: DB = { ...loaded, users: Array.isArray(loaded.users) ? loaded.users : [] }
+        let prepared: DB = {
+          ...loaded,
+          users: Array.isArray(loaded.users) ? loaded.users : [],
+          contributionCampaigns: Array.isArray(loaded.contributionCampaigns) ? loaded.contributionCampaigns : [],
+          donations: Array.isArray(loaded.donations) ? loaded.donations : [],
+        }
         if (storageMode === 'local' && !Array.isArray(loaded.users)) {
           prepared = { ...prepared, users: buildSeed().users }
         }

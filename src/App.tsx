@@ -22,6 +22,8 @@ import Classes from './pages/Classes'
 import Guardians from './pages/Guardians'
 import Finance from './pages/Finance'
 import Attendance from './pages/Attendance'
+import Contributions from './pages/Contributions'
+import ContributionDetail from './pages/ContributionDetail'
 import Settings from './pages/Settings'
 import Users from './pages/Users'
 
@@ -207,6 +209,22 @@ export default function App() {
               element={
                 <Guard permission="frequencia">
                   <Attendance />
+                </Guard>
+              }
+            />
+            <Route
+              path="/contribuicoes"
+              element={
+                <Guard permission="contribuicoes">
+                  <Contributions />
+                </Guard>
+              }
+            />
+            <Route
+              path="/contribuicoes/:id"
+              element={
+                <Guard permission="contribuicoes">
+                  <ContributionDetail />
                 </Guard>
               }
             />

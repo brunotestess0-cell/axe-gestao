@@ -6,6 +6,7 @@ import {
   CreditCard,
   CalendarClock,
   GraduationCap,
+  Gift,
   UserRound,
   HeartHandshake,
   Wallet,
@@ -35,6 +36,7 @@ const NAV: { group: string; items: { to: string; label: string; icon: typeof Use
       { to: '/alunos', label: 'Alunos', icon: Users, permission: 'alunos' },
       { to: '/carteirinha', label: 'Carteirinha', icon: CreditCard, permission: 'carteirinha' },
       { to: '/frequencia', label: 'Frequência', icon: CalendarClock, permission: 'frequencia' },
+      { to: '/contribuicoes', label: 'Contribuições', icon: Gift, permission: 'contribuicoes' },
     ],
   },
   {
@@ -60,6 +62,7 @@ const TITLES: Record<string, string> = {
   '/alunos': 'Alunos',
   '/carteirinha': 'Carteirinha do aluno',
   '/frequencia': 'Frequência',
+  '/contribuicoes': 'Contribuições',
   '/turmas': 'Turmas e horários',
   '/professores': 'Professores',
   '/responsaveis': 'Responsáveis',

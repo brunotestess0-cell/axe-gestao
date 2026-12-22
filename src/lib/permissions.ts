@@ -16,6 +16,7 @@ export const PERMISSION_DEFS: PermissionDef[] = [
   { key: 'turmas', label: 'Turmas e horários', description: 'Turmas, dias e horários', route: '/turmas' },
   { key: 'professores', label: 'Professores', description: 'Equipe de mestres e professores', route: '/professores' },
   { key: 'responsaveis', label: 'Responsáveis', description: 'Responsáveis legais dos menores', route: '/responsaveis' },
+  { key: 'contribuicoes', label: 'Contribuições', description: 'Campanhas, doações e patrocínios', route: '/contribuicoes' },
   { key: 'financeiro', label: 'Financeiro', description: 'Mensalidades, despesas e relatórios', route: '/financeiro' },
   { key: 'configuracoes', label: 'Configurações', description: 'Academia, planos, backup e preferências', route: '/configuracoes' },
   { key: 'usuarios', label: 'Usuários do sistema', description: 'Gerenciar acessos (somente administradores por padrão)', route: '/usuarios' },
@@ -48,8 +49,8 @@ export const PROFILE_DESCRIPTION: Record<UserProfile, string> = {
 /** Permissões padrão sugeridas ao escolher o perfil (podem ser ajustadas por usuário). */
 export const PROFILE_DEFAULT_PERMISSIONS: Record<UserProfile, PermissionKey[]> = {
   administrador: [...ALL_PERMISSIONS],
-  professor: ['dashboard', 'alunos', 'carteirinha', 'frequencia', 'turmas', 'professores'],
-  financeiro: ['dashboard', 'alunos', 'financeiro'],
+  professor: ['dashboard', 'alunos', 'carteirinha', 'frequencia', 'turmas', 'professores', 'contribuicoes'],
+  financeiro: ['dashboard', 'alunos', 'contribuicoes', 'financeiro'],
   usuario: ['dashboard'],
 }
 
@@ -59,7 +60,7 @@ const PERMISSION_ROUTE: Record<PermissionKey, string> = Object.fromEntries(
 
 /** Primeira rota permitida (ordem de prioridade de "página inicial" do usuário). */
 export function homeRouteFor(permissions: PermissionKey[]): string {
-  const priority: PermissionKey[] = ['dashboard', 'alunos', 'frequencia', 'turmas', 'financeiro', 'carteirinha', 'professores', 'responsaveis', 'configuracoes', 'usuarios']
+  const priority: PermissionKey[] = ['dashboard', 'alunos', 'frequencia', 'turmas', 'contribuicoes', 'financeiro', 'carteirinha', 'professores', 'responsaveis', 'configuracoes', 'usuarios']
   for (const key of priority) if (permissions.includes(key)) return PERMISSION_ROUTE[key]
   return '/'
 }

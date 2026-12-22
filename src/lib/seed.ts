@@ -1,6 +1,8 @@
 import type {
   AppUser,
   Attendance,
+  Contribution,
+  ContributionCampaign,
   DB,
   Expense,
   Guardian,
@@ -614,7 +616,7 @@ export function buildSeed(): DB {
       phone: '(11) 98888-7766',
       profile: 'professor',
       status: 'ativo',
-      permissions: ['dashboard', 'alunos', 'carteirinha', 'frequencia', 'turmas', 'professores'],
+      permissions: ['dashboard', 'alunos', 'carteirinha', 'frequencia', 'turmas', 'professores', 'contribuicoes'],
       authId: '',
       teacherId: 't1',
       passwordHash: 'bc1f12dae4eded5bc6a976a10aff2b93f36b5b26dcdd22da485b2fecd4b3b119',
@@ -628,7 +630,7 @@ export function buildSeed(): DB {
       phone: '(11) 97777-1122',
       profile: 'financeiro',
       status: 'ativo',
-      permissions: ['dashboard', 'alunos', 'financeiro'],
+      permissions: ['dashboard', 'alunos', 'contribuicoes', 'financeiro'],
       authId: '',
       teacherId: '',
       passwordHash: '18aaf426c24faf79a69d66ab71e66d2a8e6e4d593af11863ab6f41ca04833848',
@@ -651,6 +653,54 @@ export function buildSeed(): DB {
     },
   ]
 
+  // ---- Contribuições (campanhas + doações de demonstração) ----
+  const contributionCampaigns: ContributionCampaign[] = [
+    {
+      id: 'camp1',
+      title: 'Batizado e Troca de Cordas 2026',
+      category: 'batizado',
+      description: 'Arrecadação para o batizado anual: aluguel do espaço, cordas, diplomas e lanche comunitário.',
+      goalAmount: 5000,
+      deadline: addDays(todayISO(), 25),
+      status: 'aberta',
+      createdAt: addDays(todayISO(), -10),
+    },
+    {
+      id: 'camp2',
+      title: 'Uniformes para alunos do projeto social',
+      category: 'roupa',
+      description: 'Compra de abadás e cordas para os alunos do projeto social do grupo.',
+      goalAmount: 2500,
+      deadline: addDays(todayISO(), 45),
+      status: 'aberta',
+      createdAt: addDays(todayISO(), -4),
+    },
+    {
+      id: 'camp3',
+      title: 'Cestas básicas — Ação Social',
+      category: 'acao-social',
+      description: 'Montagem de cestas básicas para famílias da comunidade atendida pelo grupo.',
+      goalAmount: 3000,
+      deadline: addDays(todayISO(), -5),
+      status: 'encerrada',
+      createdAt: addDays(todayISO(), -30),
+    },
+  ]
+
+  const donations: Contribution[] = [
+    { id: 'don1', campaignId: 'camp1', donorType: 'aluno', donorId: 's6', donorName: 'Camila Rodrigues Santos', amount: 200, date: addDays(todayISO(), -8), method: 'pix', notes: 'Para o lanche do batizado.', createdAt: addDays(todayISO(), -8) },
+    { id: 'don2', campaignId: 'camp1', donorType: 'professor', donorId: 't1', donorName: 'Carlos Eduardo da Silva', amount: 500, date: addDays(todayISO(), -7), method: 'pix', notes: '', createdAt: addDays(todayISO(), -7) },
+    { id: 'don3', campaignId: 'camp1', donorType: 'responsavel', donorId: 'g1', donorName: 'Patrícia Almeida Rocha', amount: 300, date: addDays(todayISO(), -6), method: 'dinheiro', notes: 'Pai e mãe dos alunos João e Maria.', createdAt: addDays(todayISO(), -6) },
+    { id: 'don4', campaignId: 'camp1', donorType: 'patrocinio', donorId: '', donorName: 'Padaria Central', amount: 1500, date: addDays(todayISO(), -5), method: 'transferencia', notes: 'Patrocínio para aluguel do espaço.', createdAt: addDays(todayISO(), -5) },
+    { id: 'don5', campaignId: 'camp1', donorType: 'anonimo', donorId: '', donorName: 'Anônimo', amount: 150, date: addDays(todayISO(), -3), method: 'pix', notes: '', createdAt: addDays(todayISO(), -3) },
+    { id: 'don6', campaignId: 'camp1', donorType: 'terceiro', donorId: '', donorName: 'Seu Zé do Berimbau', amount: 120, date: addDays(todayISO(), -2), method: 'dinheiro', notes: 'Amigo do grupo, sem cadastro.', createdAt: addDays(todayISO(), -2) },
+    { id: 'don7', campaignId: 'camp2', donorType: 'aluno', donorId: 's12', donorName: 'Beatriz Fernandes Melo', amount: 180, date: addDays(todayISO(), -3), method: 'pix', notes: '', createdAt: addDays(todayISO(), -3) },
+    { id: 'don8', campaignId: 'camp2', donorType: 'patrocinio', donorId: '', donorName: 'Loja Esporte Total', amount: 1000, date: addDays(todayISO(), -2), method: 'transferencia', notes: 'Uniformes do projeto social.', createdAt: addDays(todayISO(), -2) },
+    { id: 'don9', campaignId: 'camp3', donorType: 'professor', donorId: 't2', donorName: 'Fernanda Oliveira Santos', amount: 400, date: addDays(todayISO(), -20), method: 'pix', notes: '', createdAt: addDays(todayISO(), -20) },
+    { id: 'don10', campaignId: 'camp3', donorType: 'terceiro', donorId: '', donorName: 'Mercado Bom Preço', amount: 800, date: addDays(todayISO(), -18), method: 'boleto', notes: 'Doação em produtos', createdAt: addDays(todayISO(), -18) },
+    { id: 'don11', campaignId: 'camp3', donorType: 'anonimo', donorId: '', donorName: 'Anônimo', amount: 250, date: addDays(todayISO(), -15), method: 'dinheiro', notes: '', createdAt: addDays(todayISO(), -15) },
+  ]
+
   return {
     academy,
     plans,
@@ -663,6 +713,8 @@ export function buildSeed(): DB {
     attendance,
     events,
     users,
+    contributionCampaigns,
+    donations,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -692,5 +744,7 @@ export const emptyDB = (): DB => ({
   attendance: [],
   events: [],
   users: [],
+  contributionCampaigns: [],
+  donations: [],
   updatedAt: new Date().toISOString(),
 })

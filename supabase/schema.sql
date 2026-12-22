@@ -155,6 +155,32 @@ create table if not exists app_users (
   last_access_at text not null default ''
 );
 
+-- Contribuições: campanhas de arrecadação + doações registradas.
+-- Migração incremental equivalente: supabase/contribuicoes-module.sql
+create table if not exists contribution_campaigns (
+  id text primary key,
+  title text not null,
+  category text not null default 'outro',
+  description text not null default '',
+  goal_amount double precision not null default 0,
+  deadline text not null default '',
+  status text not null default 'aberta',
+  created_at text not null default ''
+);
+
+create table if not exists donations (
+  id text primary key,
+  campaign_id text not null,
+  donor_type text not null default 'terceiro',
+  donor_id text not null default '',
+  donor_name text not null default '',
+  amount double precision not null default 0,
+  date text not null default '',
+  method text not null default '',
+  notes text not null default '',
+  created_at text not null default ''
+);
+
 -- Índices para consultas frequentes
 create index if not exists idx_students_name on students (lower(name));
 create index if not exists idx_payments_reference on payments (reference);
@@ -200,7 +226,8 @@ grant select on card_verification to anon, authenticated;
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on
   academy, plans, guardians, students, teachers, classes,
-  payments, expenses, attendance, events, app_users
+  payments, expenses, attendance, events, app_users,
+  contribution_campaigns, donations
   to authenticated;
 
 alter table academy enable row level security;
@@ -214,12 +241,14 @@ alter table expenses enable row level security;
 alter table attendance enable row level security;
 alter table events enable row level security;
 alter table app_users enable row level security;
+alter table contribution_campaigns enable row level security;
+alter table donations enable row level security;
 
 do $$
 declare
   t text;
 begin
-  foreach t in array array['academy','plans','guardians','students','teachers','classes','payments','expenses','attendance','events','app_users']
+  foreach t in array array['academy','plans','guardians','students','teachers','classes','payments','expenses','attendance','events','app_users','contribution_campaigns','donations']
   loop
     execute format('drop policy if exists "demo_all_%s" on %I;', t, t);
     execute format('drop policy if exists "auth_all_%s" on %I;', t, t);

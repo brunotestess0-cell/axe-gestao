@@ -19,6 +19,7 @@ export type PermissionKey =
   | 'turmas'
   | 'professores'
   | 'responsaveis'
+  | 'contribuicoes'
   | 'financeiro'
   | 'configuracoes'
   | 'usuarios'
@@ -171,6 +172,50 @@ export interface StudentEvent {
   description: string
 }
 
+/* ---------------- Contribuições / campanhas de arrecadação ---------------- */
+
+export type ContributionCategory =
+  | 'batizado'
+  | 'troca-corda'
+  | 'reuniao'
+  | 'data-comemorativa'
+  | 'viagem'
+  | 'roupa'
+  | 'acao-social'
+  | 'outro'
+
+export type CampaignStatus = 'aberta' | 'encerrada'
+
+export type DonorType = 'aluno' | 'professor' | 'responsavel' | 'patrocinio' | 'anonimo' | 'terceiro'
+
+export interface ContributionCampaign {
+  id: ID
+  /** Motivo da arrecadação (ex.: Batizado 2026, Viagem para o encontro...). */
+  title: string
+  category: ContributionCategory
+  description: string
+  goalAmount: number
+  /** Prazo (YYYY-MM-DD). */
+  deadline: string
+  status: CampaignStatus
+  createdAt: string
+}
+
+export interface Contribution {
+  id: ID
+  campaignId: ID
+  donorType: DonorType
+  /** ID no sistema quando o doador é aluno/professor/responsável; vazio nos demais casos. */
+  donorId: string
+  /** Nome exibido do doador (nome do cadastro ou nome manual/empresa; “Anônimo” quando anônimo). */
+  donorName: string
+  amount: number
+  date: string
+  method: PaymentMethod | ''
+  notes: string
+  createdAt: string
+}
+
 export interface DB {
   academy: Academy
   plans: Plan[]
@@ -183,6 +228,8 @@ export interface DB {
   attendance: Attendance[]
   events: StudentEvent[]
   users: AppUser[]
+  contributionCampaigns: ContributionCampaign[]
+  donations: Contribution[]
   updatedAt: string
 }
 
@@ -197,6 +244,8 @@ export type CollectionKey =
   | 'attendance'
   | 'events'
   | 'users'
+  | 'contributionCampaigns'
+  | 'donations'
 
 export const BELTS = [
   'Iniciante',
