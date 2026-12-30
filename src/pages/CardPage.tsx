@@ -5,7 +5,7 @@ import { useStore } from '../lib/store'
 import { useVerificationQr } from '../lib/qr'
 import { Avatar, Button, Card, CardHeader, EmptyState, Field, Input, SectionTitle } from '../components/ui'
 import CardFaces from '../components/CardFaces'
-import { planOf } from '../lib/selectors'
+import { paidMonthsForStudent, planOf } from '../lib/selectors'
 
 export default function CardPage() {
   const { id } = useParams()
@@ -18,6 +18,7 @@ export default function CardPage() {
   const filtered = sorted.filter((s) => `${s.name} ${s.matricula}`.toLowerCase().includes(search.toLowerCase()))
   const student = db.students.find((s) => s.id === selectedId)
   const plan = student ? planOf(db, student.planId) : undefined
+  const paidMonths = student ? paidMonthsForStudent(db, student.id) : []
   const validity = `31/12/${new Date().getFullYear()}`
   const qr = useVerificationQr(student)
 
@@ -97,7 +98,7 @@ export default function CardPage() {
 
         <div>
           {student ? (
-            <CardFaces student={student} plan={plan} academy={db.academy} validity={validity} qr={qr} />
+            <CardFaces student={student} plan={plan} academy={db.academy} validity={validity} qr={qr} paidMonths={paidMonths} />
           ) : (
             <Card>
               <EmptyState icon={<Search className="h-5 w-5" />} title="Selecione um aluno" description="Escolha um aluno na lista para visualizar a carteirinha." />

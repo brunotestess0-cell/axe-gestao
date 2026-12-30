@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useStore } from '../lib/store'
 import { useVerificationQr } from '../lib/qr'
 import CardFaces from '../components/CardFaces'
-import { planOf } from '../lib/selectors'
+import { paidMonthsForStudent, planOf } from '../lib/selectors'
 
 /** Página de impressão da carteirinha: renderiza apenas as cartinhas e chama window.print(). */
 export default function CardPrintPage() {
@@ -12,6 +12,7 @@ export default function CardPrintPage() {
   const aluno = searchParams.get('aluno')
   const student = db.students.find((s) => s.id === aluno) ?? db.students[0]
   const plan = student ? planOf(db, student.planId) : undefined
+  const paidMonths = student ? paidMonthsForStudent(db, student.id) : []
   const validity = `31/12/${new Date().getFullYear()}`
   const qr = useVerificationQr(student)
 
@@ -36,7 +37,7 @@ export default function CardPrintPage() {
 
   return (
     <div className="p-4">
-      <CardFaces student={student} plan={plan} academy={db.academy} validity={validity} qr={qr} />
+      <CardFaces student={student} plan={plan} academy={db.academy} validity={validity} qr={qr} paidMonths={paidMonths} />
     </div>
   )
 }

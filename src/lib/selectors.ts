@@ -74,6 +74,18 @@ export const overduePayments = (db: DB): Payment[] =>
 export const studentPayments = (db: DB, studentId: string) =>
   db.payments.filter((p) => p.studentId === studentId).sort((a, b) => b.reference.localeCompare(a.reference))
 
+/** Meses (1–12) do ano com mensalidade paga pelo aluno — para o controle na carteirinha. */
+export const paidMonthsForStudent = (db: DB, studentId: string, year = new Date().getFullYear()): number[] => {
+  const months = new Set<number>()
+  for (const p of db.payments) {
+    if (p.studentId !== studentId || paymentStatus(p) !== 'pago') continue
+    if (!p.reference?.startsWith(String(year))) continue
+    const m = Number(p.reference.slice(5, 7))
+    if (m >= 1 && m <= 12) months.add(m)
+  }
+  return [...months].sort((a, b) => a - b)
+}
+
 export const attendanceOfStudent = (db: DB, studentId: string) =>
   db.attendance.filter((a) => a.studentId === studentId).sort((a, b) => b.date.localeCompare(a.date))
 

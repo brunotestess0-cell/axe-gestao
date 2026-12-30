@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react'
+import { Check, Sparkles } from 'lucide-react'
 import type { Academy, Plan, Student } from '../lib/types'
 import { fmtDate, isMinor } from '../lib/format'
 
@@ -8,10 +8,16 @@ interface CardFacesProps {
   academy: Academy
   validity: string
   qr: string
+  /** Meses (1–12) com mensalidade paga no ano — marcados no verso. */
+  paidMonths?: number[]
+  paymentsYear?: number
 }
 
+const MONTHS_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+
 /** Frente e verso da carteirinha de um aluno (85,6 x 54 mm cada). */
-export default function CardFaces({ student, plan, academy, validity, qr }: CardFacesProps) {
+export default function CardFaces({ student, plan, academy, validity, qr, paidMonths = [], paymentsYear = new Date().getFullYear() }: CardFacesProps) {
+  const paidSet = new Set(paidMonths)
   return (
     <>
       {/* FRENTE */}
@@ -100,11 +106,11 @@ export default function CardFaces({ student, plan, academy, validity, qr }: Card
             <p className="text-[6.5px] font-bold uppercase tracking-widest text-white">{academy.name}</p>
             <p className="text-[5px] uppercase tracking-wider text-gold-300">Verso</p>
           </div>
-          <div className="flex flex-1 gap-2.5 px-3 py-2">
+          <div className="flex min-h-0 flex-1 gap-2.5 px-3 py-1.5">
             <div className="flex-1">
               <p className="text-[5.5px] font-bold uppercase tracking-wider text-brand-800">Informações</p>
-              <p className="mt-0.5 text-[5px] leading-[1.6] text-stone-600">{academy.cardFooter}</p>
-              <p className="mt-1 text-[5px] leading-[1.6] text-stone-600">
+              <p className="mt-0.5 line-clamp-2 text-[5px] leading-[1.5] text-stone-600">{academy.cardFooter}</p>
+              <p className="mt-1 text-[5px] leading-[1.5] text-stone-600">
                 <strong className="text-stone-800">Contato:</strong> {academy.phone}
                 <br />
                 <strong className="text-stone-800">E-mail:</strong> {academy.email}
@@ -120,7 +126,7 @@ export default function CardFaces({ student, plan, academy, validity, qr }: Card
             </div>
             <div className="flex w-[26mm] shrink-0 flex-col items-center justify-center border-l border-dashed border-stone-200 pl-2">
               <div className="rounded-md border border-stone-200 bg-white p-1">
-                {qr ? <img src={qr} alt="QR Code" className="h-[16mm] w-[16mm]" /> : <div className="h-[16mm] w-[16mm]" />}
+                {qr ? <img src={qr} alt="QR Code" className="h-[15mm] w-[15mm]" /> : <div className="h-[15mm] w-[15mm]" />}
               </div>
               <p className="mt-1 text-center text-[4px] leading-tight text-stone-500">
                 Verificação digital
@@ -129,6 +135,37 @@ export default function CardFaces({ student, plan, academy, validity, qr }: Card
               </p>
             </div>
           </div>
+
+          {/* Controle de mensalidades: 12 caixas (Jan–Dez) para marcar o pagamento de cada mês */}
+          <div className="border-t border-stone-100 px-3 py-1.5">
+            <div className="flex items-center justify-between">
+              <p className="text-[5.5px] font-bold uppercase tracking-wider text-brand-800">Controle de mensalidades</p>
+              <p className="text-[5.5px] font-semibold text-stone-400">{paymentsYear}</p>
+            </div>
+            <div className="mt-1 grid grid-cols-6 gap-1">
+              {MONTHS_SHORT.map((label, idx) => {
+                const paid = paidSet.has(idx + 1)
+                return (
+                  <div
+                    key={label}
+                    className={`flex items-center gap-1 rounded-[3px] border px-1 py-[2px] ${
+                      paid ? 'border-brand-300 bg-brand-50' : 'border-stone-200 bg-white'
+                    }`}
+                  >
+                    {paid ? (
+                      <span className="flex h-[8px] w-[8px] shrink-0 items-center justify-center rounded-[2px] bg-brand-700 text-white">
+                        <Check className="h-[7px] w-[7px]" strokeWidth={3.5} />
+                      </span>
+                    ) : (
+                      <span className="h-[8px] w-[8px] shrink-0 rounded-[2px] border border-stone-300 bg-white" />
+                    )}
+                    <span className={`text-[5px] font-semibold uppercase leading-none ${paid ? 'text-brand-800' : 'text-stone-500'}`}>{label}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
           <div className="flex items-center justify-between border-t border-stone-100 px-3 py-1">
             <p className="text-[4.5px] text-stone-400">Documento de identificação interno — não substitui RG/CPF.</p>
             <p className="text-[4.5px] font-semibold text-brand-700">Axé Gestão</p>
