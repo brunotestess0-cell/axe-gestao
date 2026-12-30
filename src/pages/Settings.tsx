@@ -183,17 +183,17 @@ export default function Settings() {
               <Field label="CNPJ">
                 <Input value={academy.cnpj} onChange={(e) => set('cnpj', e.target.value)} placeholder="00.000.000/0000-00" />
               </Field>
-              <Field label="Telefone">
-                <Input value={academy.phone} onChange={(e) => set('phone', e.target.value)} />
+              <Field label="Telefone" hint="Aparece no verso da carteirinha.">
+                <Input value={academy.phone} onChange={(e) => set('phone', e.target.value)} placeholder="Ex.: (11) 99999-9999" />
               </Field>
-              <Field label="E-mail">
-                <Input type="email" value={academy.email} onChange={(e) => set('email', e.target.value)} />
+              <Field label="E-mail" hint="Aparece no verso da carteirinha.">
+                <Input type="email" value={academy.email} onChange={(e) => set('email', e.target.value)} placeholder="Ex.: contato@suaacademia.com.br" />
               </Field>
-              <Field label="Endereço" className="sm:col-span-2">
-                <Input value={academy.address} onChange={(e) => set('address', e.target.value)} />
+              <Field label="Endereço" hint="Aparece no verso da carteirinha." className="sm:col-span-2">
+                <Input value={academy.address} onChange={(e) => set('address', e.target.value)} placeholder="Ex.: Rua da Ginga, 123 — Bairro Liberdade" />
               </Field>
               <Field label="Cidade / UF">
-                <Input value={academy.city} onChange={(e) => set('city', e.target.value)} />
+                <Input value={academy.city} onChange={(e) => set('city', e.target.value)} placeholder="Ex.: São Paulo — SP" />
               </Field>
               <Field label="Site (usado no QR Code)">
                 <Input value={academy.site ?? ''} onChange={(e) => set('site', e.target.value)} placeholder="https://suacademia.com.br" />

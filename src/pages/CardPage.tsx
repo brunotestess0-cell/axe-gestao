@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CreditCard, Printer, Search, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CreditCard, Printer, Search, ShieldCheck } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { useVerificationQr } from '../lib/qr'
 import { Avatar, Button, Card, CardHeader, EmptyState, Field, Input, SectionTitle } from '../components/ui'
@@ -19,6 +19,11 @@ export default function CardPage() {
   const student = db.students.find((s) => s.id === selectedId)
   const plan = student ? planOf(db, student.planId) : undefined
   const paidMonths = student ? paidMonthsForStudent(db, student.id) : []
+  const missingAcademyInfo = [
+    !db.academy.phone?.trim() && 'telefone',
+    !db.academy.email?.trim() && 'e-mail',
+    !db.academy.address?.trim() && 'endereço',
+  ].filter(Boolean) as string[]
   const validity = `31/12/${new Date().getFullYear()}`
   const qr = useVerificationQr(student)
 
@@ -57,6 +62,19 @@ export default function CardPage() {
           </div>
         }
       />
+
+      {missingAcademyInfo.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span className="flex-1">
+            <strong>Faltam dados da academia na carteirinha:</strong> {missingAcademyInfo.join(', ')}. Esses campos aparecem no verso —
+            complete em Configurações e salve.
+          </span>
+          <Button size="sm" variant="outline" onClick={() => navigate('/configuracoes')}>
+            Completar em Configurações
+          </Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
         <Card>
